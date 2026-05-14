@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Introdução à Robótica | IFBA</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c10;
+    --surface: #0d1520;
+    --border: #1a2e45;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --green: #00ff88;
+    --red: #ff3b5c;
+    --text: #c8dff0;
+    --muted: #4a6a80;
+    --card: #0f1e2e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Scanline effect */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 14px;
+    letter-spacing: 3px;
+    margin-bottom: 20px;
+    animation: pulse-border 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-border {
+    0%, 100% { box-shadow: 0 0 6px rgba(0,229,255,0.3); }
+    50% { box-shadow: 0 0 18px rgba(0,229,255,0.7); }
+  }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 44px);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    color: #fff;
+  }
+
+  h1 span {
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,229,255,0.5);
+  }
+
+  .subtitle {
+    margin-top: 12px;
+    font-size: 13px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  /* PROGRESS BAR */
+  .progress-wrap {
+    margin-bottom: 36px;
+  }
+
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .progress-info .current {
+    color: var(--accent);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 10px rgba(0,229,255,0.6);
+  }
+
+  /* QUESTION CARD */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 32px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+    animation: slide-in 0.35s ease;
+  }
+
+  .question-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-number {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+  }
+
+  .q-text {
+    font-size: 17px;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.5;
+    margin-bottom: 24px;
+  }
+
+  /* OPTIONS */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 18px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: transparent;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .option::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .option:hover:not(.disabled) {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.05);
+  }
+
+  .option:hover:not(.disabled) .opt-letter {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .opt-letter {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2px;
+    transition: all 0.2s ease;
+    position: relative;
+    z-index: 1;
+  }
+
+  .opt-text {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.45;
+    position: relative;
+    z-index: 1;
+    padding-top: 4px;
+  }
+
+  /* States */
+  .option.correct {
+    border-color: var(--green);
+    background: rgba(0,255,136,0.07);
+  }
+
+  .option.correct .opt-letter {
+    border-color: var(--green);
+    color: var(--green);
+    background: rgba(0,255,136,0.15);
+  }
+
+  .option.wrong {
+    border-color: var(--red);
+    background: rgba(255,59,92,0.07);
+  }
+
+  .option.wrong .opt-letter {
+    border-color: var(--red);
+    color: var(--red);
+    background: rgba(255,59,92,0.15);
+  }
+
+  .option.disabled { cursor: not-allowed; }
+
+  /* FEEDBACK */
+  .feedback {
+    margin-top: 18px;
+    padding: 14px 18px;
+    border-left: 3px solid var(--accent);
+    background: rgba(0,229,255,0.05);
+    border-radius: 0 3px 3px 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+    animation: fade-in 0.3s ease;
+    display: none;
+  }
+
+  .feedback.visible { display: block; }
+  .feedback.correct-fb { border-color: var(--green); background: rgba(0,255,136,0.05); }
+  .feedback.wrong-fb { border-color: var(--red); background: rgba(255,59,92,0.05); }
+
+  .feedback strong {
+    display: block;
+    margin-bottom: 4px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+  }
+
+  .feedback.correct-fb strong { color: var(--green); }
+  .feedback.wrong-fb strong { color: var(--red); }
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* NAV BUTTON */
+  .nav-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+  }
+
+  .btn-next {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: var(--bg);
+    background: var(--accent);
+    border: none;
+    padding: 12px 28px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s ease;
+    display: none;
+    text-transform: uppercase;
+    box-shadow: 0 0 16px rgba(0,229,255,0.4);
+  }
+
+  .btn-next:hover {
+    background: #33eeff;
+    box-shadow: 0 0 24px rgba(0,229,255,0.7);
+    transform: translateY(-1px);
+  }
+
+  .btn-next.visible { display: block; }
+
+  /* SCORE SCREEN */
+  #score-screen {
+    display: none;
+    text-align: center;
+    animation: slide-in 0.4s ease;
+  }
+
+  .score-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 48px 32px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .score-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--green), var(--accent2));
+  }
+
+  .robot-icon {
+    font-size: 64px;
+    margin-bottom: 20px;
+    display: block;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .score-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .score-number {
+    font-size: 72px;
+    font-weight: 900;
+    color: var(--accent);
+    text-shadow: 0 0 30px rgba(0,229,255,0.6);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .score-total {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 16px;
+    color: var(--muted);
+    margin-bottom: 28px;
+  }
+
+  .score-msg {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+
+  .score-sub {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 36px;
+  }
+
+  .bars {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+    margin-bottom: 36px;
+  }
+
+  .bar {
+    width: 28px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--border);
+  }
+
+  .bar.hit { background: var(--green); box-shadow: 0 0 8px rgba(0,255,136,0.5); }
+  .bar.miss { background: var(--red); }
+
+  .btn-restart {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    background: transparent;
+    border: 1px solid var(--accent);
+    padding: 12px 32px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+  }
+
+  .btn-restart:hover {
+    background: rgba(0,229,255,0.1);
+    box-shadow: 0 0 20px rgba(0,229,255,0.3);
+  }
+
+  /* Corner decorations */
+  .corner {
+    position: absolute;
+    width: 16px; height: 16px;
+    border-color: var(--accent);
+    border-style: solid;
+    opacity: 0.4;
+  }
+  .corner.tl { top: 12px; left: 12px; border-width: 2px 0 0 2px; }
+  .corner.tr { top: 12px; right: 12px; border-width: 2px 2px 0 0; }
+  .corner.bl { bottom: 12px; left: 12px; border-width: 0 0 2px 2px; }
+  .corner.br { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="badge">IFBA · PROJETO ACEX · MÓDULO 3</div>
+    <h1>QUIZ DE <span>ROBÓTICA</span></h1>
+    <p class="subtitle">AULA 01 — INTRODUÇÃO À ROBÓTICA &nbsp;|&nbsp; 25 QUESTÕES</p>
+  </header>
+
+  <div id="quiz-screen">
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span>PROGRESSO</span>
+        <span class="current" id="prog-label">0 / 25</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="question-card" id="q-card">
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <div class="q-number" id="q-num">QUESTÃO 01 / 25</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="q-options"></div>
+      <div class="feedback" id="q-feedback">
+        <strong id="fb-title"></strong>
+        <span id="fb-text"></span>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-next" id="btn-next">PRÓXIMA →</button>
+    </div>
+  </div>
+
+  <div id="score-screen">
+    <div class="score-box">
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <span class="robot-icon">🤖</span>
+      <div class="score-label">RESULTADO FINAL</div>
+      <div class="score-number" id="s-num">0</div>
+      <div class="score-total" id="s-total">de 25 questões corretas</div>
+      <div class="score-msg" id="s-msg"></div>
+      <div class="score-sub" id="s-sub"></div>
+      <div class="bars" id="s-bars"></div>
+      <button class="btn-restart" onclick="restart()">⟳ &nbsp;REINICIAR QUIZ</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  {
+    text: "Qual das opções descreve corretamente o fluxo básico de funcionamento de um robô?",
+    options: [
+      "Atuador → Sensor → Controlador",
+      "Controlador → Sensor → Atuador",
+      "Sensor → Controlador → Atuador",
+      "Sensor → Atuador → Controlador"
+    ],
+    correct: 2,
+    feedback: "O robô sempre começa percebendo (Sensor), depois processa e decide (Controlador) e por fim age (Atuador). Esse ciclo repete continuamente durante a operação."
+  },
+  {
+    text: "De acordo com a definição técnica, qual característica é obrigatória para que um sistema seja considerado um robô?",
+    options: [
+      "Ter aparência humanoide e ser capaz de falar",
+      "Perceber o ambiente por sensores e agir de forma autônoma ou semi-autônoma",
+      "Ser controlado remotamente por uma pessoa o tempo todo",
+      "Ter pelo menos dois motores e uma câmera"
+    ],
+    correct: 1,
+    feedback: "A definição técnica exige: sensor (percepção), controlador (processamento) e atuador (ação), com algum grau de autonomia. Forma física, número de motores ou câmera não são critérios obrigatórios."
+  },
+  {
+    text: "Qual é a principal diferença entre automação e robótica?",
+    options: [
+      "Automação usa eletricidade e robótica usa mecânica",
+      "Automação executa tarefas fixas; robótica percebe o ambiente e age de forma adaptativa",
+      "Robótica é mais barata e simples que automação",
+      "Automação requer programação; robótica não"
+    ],
+    correct: 1,
+    feedback: "Automação repete sempre a mesma ação, independente do ambiente. Robótica usa sensores para adaptar o comportamento ao contexto — essa adaptação é a diferença fundamental."
+  },
+  {
+    text: "Um termostato que liga o ar-condicionado quando a temperatura passa de 25°C é um exemplo de:",
+    options: [
+      "Robótica avançada com IA",
+      "Sistema de automação simples com sensor",
+      "Robô de serviço",
+      "Robô industrial colaborativo"
+    ],
+    correct: 1,
+    feedback: "O termostato possui sensor (termômetro) e atuador (compressor), mas sua lógica é fixa e simples — não há adaptação ao contexto. É automação com sensor, não robótica plena."
+  },
+  {
+    text: "O termo 'robô' foi cunhado em 1921 pelo escritor Karel Čapek. De qual palavra ele é derivado e o que significa?",
+    options: [
+      "Do inglês 'robot', que significa máquina pensante",
+      "Do latim 'robotus', que significa servo mecânico",
+      "Do tcheco 'robota', que significa trabalho forçado ou escravo",
+      "Do alemão 'roboter', que significa autômato elétrico"
+    ],
+    correct: 2,
+    feedback: "Karel Čapek usou a palavra tcheca 'robota' (trabalho forçado/escravo) para nomear as criaturas artificiais de sua peça R.U.R. A escolha reflete a ideia original: máquinas que fazem o trabalho pesado no lugar dos humanos."
+  },
+  {
+    text: "O Unimate, primeiro robô industrial da história, entrou em linha de produção em 1961. Qual era sua função na fábrica da General Motors?",
+    options: [
+      "Pintar carrocerias de automóveis com spray",
+      "Transferir peças fundidas quentes da prensa para a esteira de resfriamento",
+      "Realizar inspeção visual de qualidade por câmera",
+      "Montar motores com parafusos e chaves pneumáticas"
+    ],
+    correct: 1,
+    feedback: "O Unimate foi desenvolvido para substituir humanos na tarefa de transferir peças fundidas quentes — trabalho perigoso pelo risco de queimaduras. A robótica industrial nasceu para proteger trabalhadores de riscos físicos."
+  },
+  {
+    text: "Qual dos seguintes marcos históricos representa o momento em que robótica e inteligência artificial foram combinadas pela primeira vez em um robô móvel?",
+    options: [
+      "Lançamento do Roomba em 2002",
+      "Chegada do Unimate à GM em 1961",
+      "Criação do robô Shakey pelo Stanford Research Institute em 1970",
+      "Criação do Pato Mecânico de Vaucanson em 1739"
+    ],
+    correct: 2,
+    feedback: "Shakey (1970) foi o primeiro robô capaz de se mover no ambiente físico E planejar suas ações com raciocínio lógico. Antes dele, robôs ou se moviam sem planejar, ou planejavam sem se mover."
+  },
+  {
+    text: "O que caracteriza um robô colaborativo (cobot) e o distingue de um robô industrial tradicional?",
+    options: [
+      "Cobots são maiores e mais rápidos que robôs industriais convencionais",
+      "Cobots são projetados para trabalhar ao lado de humanos, com sensores de segurança que os fazem parar ao contato",
+      "Cobots são controlados por IA avançada sem intervenção humana alguma",
+      "Cobots só existem em filmes e ainda não estão disponíveis comercialmente"
+    ],
+    correct: 1,
+    feedback: "Cobots têm sensores de força/torque que detectam contato físico e param imediatamente para evitar lesionar humanos. Isso elimina a necessidade das grades de proteção dos robôs industriais tradicionais."
+  },
+  {
+    text: "Qual categoria melhor descreve o Rover Curiosity da NASA?",
+    options: [
+      "Robô industrial, pois realiza tarefas técnicas de coleta de dados",
+      "Robô de serviço, pois auxilia cientistas em suas pesquisas",
+      "Robô móvel, pois navega autonomamente em terreno desconhecido",
+      "Robô educacional, pois é usado para ensinar sobre Marte"
+    ],
+    correct: 2,
+    feedback: "O Curiosity é um robô móvel — sua característica fundamental é a capacidade de se locomover autonomamente em terreno não estruturado (superfície marciana), usando sensores e algoritmos de navegação."
+  },
+  {
+    text: "No carrinho robótico do projeto (Aula 3), qual componente atua como CONTROLADOR?",
+    options: [
+      "O sensor HC-SR04",
+      "A bateria de 9V",
+      "O Arduino Uno (microcontrolador ATmega328P)",
+      "Os motores DC TT"
+    ],
+    correct: 2,
+    feedback: "O Arduino Uno é o controlador: executa o programa, lê os dados do sensor HC-SR04 e envia comandos ao driver L293D. A bateria é o sistema de potência, o HC-SR04 é o sensor e os motores são atuadores."
+  },
+  {
+    text: "O sensor HC-SR04, usado no projeto, mede distância usando qual princípio físico?",
+    options: [
+      "Emissão de laser e medição do tempo de retorno do feixe de luz",
+      "Variação de resistência elétrica com a pressão do ar",
+      "Emissão de pulso de som ultrassônico (40 kHz) e medição do tempo de retorno do eco",
+      "Detecção de campo magnético variável entre o sensor e o obstáculo"
+    ],
+    correct: 2,
+    feedback: "O HC-SR04 funciona como um sonar: emite um pulso de som a 40 kHz, espera o eco refletir no obstáculo e mede o tempo. Distância = (tempo × velocidade do som) ÷ 2. O ÷2 é porque o som percorre o trajeto duas vezes (ida e volta)."
+  },
+  {
+    text: "Por que o Arduino Uno NÃO pode acionar diretamente um motor DC no projeto do carrinho?",
+    options: [
+      "Porque o Arduino não tem pinos de saída digital compatíveis com motores",
+      "Porque os pinos do Arduino fornecem no máximo 40 mA, mas motores DC consomem 100–400 mA — corrente insuficiente que destruiria o Arduino",
+      "Porque motores DC só funcionam com corrente alternada (AC), não com corrente contínua",
+      "Porque o Arduino não tem suporte para programar controle de motores em sua linguagem"
+    ],
+    correct: 1,
+    feedback: "Limitação de corrente: os pinos digitais do Arduino suportam até 40 mA. Um motor DC em carga pode exigir 10× mais. Ligar diretamente queimaria o pino ou o chip. A solução é o driver L293D (Ponte H)."
+  },
+  {
+    text: "O que é PWM (Pulse Width Modulation) e para que serve no controle de motores?",
+    options: [
+      "É um tipo de motor que gira em passos discretos para posicionamento preciso",
+      "É uma técnica que alterna rapidamente o sinal entre ligado e desligado; a proporção do tempo ligado controla a velocidade do motor",
+      "É um sensor que mede a velocidade de rotação do motor em rotações por minuto",
+      "É um protocolo de comunicação entre Arduino e módulos Bluetooth"
+    ],
+    correct: 1,
+    feedback: "PWM simula uma tensão analógica usando sinais digitais. Se o Arduino mantém o pino em HIGH por 50% do tempo (duty cycle 50%), o motor recebe 50% da tensão nominal e gira na metade da velocidade máxima."
+  },
+  {
+    text: "O que é uma Ponte H (H-Bridge) e qual é sua função essencial no controle de motores DC?",
+    options: [
+      "É um sensor de posição em formato de 'H' que mede o ângulo do motor",
+      "É um circuito com 4 transistores que permite inverter a polaridade da tensão no motor, controlando o sentido de rotação",
+      "É uma bateria especial em formato de ponte para aumentar a tensão disponível",
+      "É um tipo de motor DC com 4 bobinas para maior precisão de posicionamento"
+    ],
+    correct: 1,
+    feedback: "A Ponte H tem 4 chaves (transistores) arranjadas como uma letra 'H'. Acionando pares opostos, inverte a corrente no motor — o que inverte o sentido de rotação. O L293D é um CI de Ponte H dupla (controla dois motores)."
+  },
+  {
+    text: "Qual é a função da roda boba (caster wheel) no chassi do carrinho robótico?",
+    options: [
+      "Fornecer tração adicional nas subidas e terrenos difíceis",
+      "Funcionar como terceiro ponto de apoio passivo, permitindo que o robô faça curvas sem bloquear o movimento",
+      "Medir a velocidade de deslocamento do carrinho por encoder",
+      "Acionar o freio de emergência quando o sensor detecta obstáculo muito próximo"
+    ],
+    correct: 1,
+    feedback: "A roda boba é passiva (sem motor) e livre para girar em qualquer direção, como a roda dianteira de um carrinho de supermercado. Ela dá equilíbrio sem restringir a direção — o robô pode girar controlando diferentemente as duas rodas traseiras motorizadas."
+  },
+  {
+    text: "Qual é a diferença fundamental entre um motor DC e um servomotor?",
+    options: [
+      "Motor DC é mais potente; servomotor é mais barato e fraco",
+      "Motor DC gira continuamente nos dois sentidos; servomotor gira em ângulo controlado (0° a 180°) e mantém a posição",
+      "Servomotor usa corrente contínua; motor DC usa corrente alternada",
+      "Não há diferença: são nomes diferentes para o mesmo componente"
+    ],
+    correct: 1,
+    feedback: "Motor DC: gira livremente, velocidade controlada por tensão/PWM, sem feedback de posição. Servomotor: tem motor DC + engrenagem + potenciômetro de feedback + controlador interno. Recebe sinal PWM e mantém ângulo específico."
+  },
+  {
+    text: "O sensor MPU-6050 mede aceleração e rotação usando qual tecnologia?",
+    options: [
+      "Sonar — emite e recebe pulsos ultrassônicos para medir variação de posição",
+      "MEMS (Micro Electro Mechanical Systems) — estruturas microscópicas que se deflectem com movimento, alterando capacitância elétrica",
+      "GPS — triangula a posição usando sinais de satélites",
+      "Infravermelho — detecta calor emitido pelo movimento do robô"
+    ],
+    correct: 1,
+    feedback: "MEMS é uma tecnologia de miniaturização de estruturas mecânicas em escala micrométrica. No MPU-6050, pequenas massas suspensas se movem com aceleração/rotação, alterando a distância entre eletrodos e, portanto, a capacitância."
+  },
+  {
+    text: "Qual das seguintes opções descreve corretamente o que é SLAM (Simultaneous Localization and Mapping)?",
+    options: [
+      "Um tipo de motor de passo usado em impressoras 3D para posicionamento preciso",
+      "Linguagem de programação usada para programar robôs industriais em fábricas",
+      "Técnica pela qual um robô constrói um mapa do ambiente enquanto se localiza dentro dele, sem GPS",
+      "Protocolo de comunicação sem fio entre robôs em enxame para troca de informações"
+    ],
+    correct: 2,
+    feedback: "SLAM resolve um problema circular: para se localizar, precisa de um mapa; para mapear, precisa saber onde está. Algoritmos de SLAM resolvem isso iterativamente usando sensores como LIDAR e câmeras."
+  },
+  {
+    text: "O motor de passo (stepper motor) é preferido em impressoras 3D e CNCs porque:",
+    options: [
+      "É mais barato e simples que motores DC, reduzindo o custo do equipamento",
+      "Permite rotação em passos discretos e fixos (ex: 1,8° por passo), garantindo posicionamento preciso sem sensor de posição adicional",
+      "Gira mais rápido que todos os outros tipos de motor disponíveis",
+      "Usa menos energia que motores DC e servomotores em qualquer situação de carga"
+    ],
+    correct: 1,
+    feedback: "O motor de passo divide uma volta (360°) em passos fixos — tipicamente 200 passos (1,8° cada). Controlando quantos passos dar, controla-se a posição com alta precisão. Em impressoras 3D, isso garante que o bico se mova exatamente a distância programada."
+  },
+  {
+    text: "Na fórmula de distância do HC-SR04: Distância = tempo / 58. Por que divide-se por 58 (e não por 29)?",
+    options: [
+      "Porque 58 é uma constante empírica específica do sensor HC-SR04 sem relação com física",
+      "Porque o som percorre o trajeto duas vezes (ida até o obstáculo + volta até o sensor), então o tempo total representa o dobro da distância",
+      "Porque o sensor emite 58 pulsos por segundo e o tempo é a média entre eles",
+      "Porque 58 é a velocidade do som em cm/µs nas condições de temperatura do laboratório"
+    ],
+    correct: 1,
+    feedback: "O som viaja: sensor → obstáculo → sensor. O tempo medido é do trajeto completo (ida + volta). Para obter só a distância de ida, divide-se por 2. A velocidade do som é ~340 m/s = 0,034 cm/µs → dividir por 58 em µs para obter cm."
+  },
+  {
+    text: "Qual é a principal vantagem do robô cirúrgico Da Vinci em relação à cirurgia convencional?",
+    options: [
+      "Ele é totalmente autônomo e opera sem presença do cirurgião na sala",
+      "Amplifica a precisão do cirurgião humano filtrando tremores, com instrumentos articulados e visão 3D de alta definição em incisões minimamente invasivas",
+      "É mais rápido que cirurgiões humanos em qualquer procedimento cirúrgico realizado",
+      "Elimina completamente o risco de erros, tornando a cirurgia 100% segura"
+    ],
+    correct: 1,
+    feedback: "O Da Vinci é um sistema de teleoperação — o cirurgião controla os braços robóticos a partir de um console com visão 3D. O robô filtra tremores involuntários e escala movimentos. Não é autônomo — o cirurgião está no controle."
+  },
+  {
+    text: "A robótica de enxame (swarm robotics) é inspirada em comportamentos de quais sistemas naturais?",
+    options: [
+      "Predadores solitários como leões e águias, que caçam individualmente com precisão",
+      "Colônias de insetos sociais como formigas e abelhas, onde comportamento coletivo complexo emerge de regras individuais simples",
+      "Sistemas neurais do cérebro humano, onde neurônios individuais se especializam em funções específicas",
+      "Cardumes de peixes que seguem um líder central designado por hierarquia de dominância"
+    ],
+    correct: 1,
+    feedback: "Em enxames de insetos, cada indivíduo segue regras simples sem líder central. O comportamento coletivo complexo emerge dessas interações. Na robótica de enxame, o mesmo princípio permite coordenação sem controlador central."
+  },
+  {
+    text: "Quais são os CINCO subsistemas que compõem a arquitetura básica de qualquer robô?",
+    options: [
+      "Sensor, motor, bateria, chassi e programa de computador",
+      "Controlador, sensor, atuador, sistema de potência e estrutura mecânica",
+      "CPU, GPU, memória RAM, bateria e rodas",
+      "Arduino, HC-SR04, motor DC, L293D e chassi 2WD"
+    ],
+    correct: 1,
+    feedback: "Os cinco subsistemas são universais: Controlador (decide), Sensor (percebe), Atuador (age), Potência (energiza) e Estrutura (integra fisicamente). Aplicam-se ao Roomba, ao Curiosity e ao nosso carrinho igualmente."
+  },
+  {
+    text: "Um aluno propõe um robô que rega plantas quando o solo está seco. Quais seriam os componentes mínimos para funcionar?",
+    options: [
+      "Apenas uma bomba d'água e uma bateria — sem sensor, pois o timer é suficiente",
+      "Sensor de umidade do solo + controlador (Arduino) + atuador (bomba d'água) + fonte de energia",
+      "Câmera + processador de imagem + aspersor — para identificar plantas secas visualmente",
+      "GPS + sensor de temperatura do ar + irrigador — para prever necessidade de água pela previsão do tempo"
+    ],
+    correct: 1,
+    feedback: "Aplicando o modelo Sensor→Controlador→Atuador: sensor de umidade do solo mede se está seco, o Arduino verifica o limiar, e aciona a bomba d'água. Sem o sensor de umidade, o sistema seria apenas automação por timer."
+  },
+  {
+    text: "Considerando tudo que foi visto na aula, qual afirmação sobre robótica é VERDADEIRA?",
+    options: [
+      "Robôs substituirão completamente todos os trabalhadores humanos nos próximos 10 anos",
+      "Robótica é uma área exclusiva de engenheiros formados, inacessível para estudantes técnicos",
+      "A robótica une física, matemática, programação e criatividade; com plataformas acessíveis como Arduino, qualquer pessoa pode construir um robô funcional",
+      "Um robô precisa obrigatoriamente ter aparência humana e capacidade de comunicação por voz"
+    ],
+    correct: 2,
+    feedback: "Esta afirmação sintetiza os objetivos da aula: desmistificar a robótica, mostrar sua natureza interdisciplinar e provar que é acessível. O projeto das próximas aulas demonstrará na prática que estudantes técnicos podem construir e programar um robô real."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+let results = [];
+
+function loadQuestion() {
+  const q = questions[current];
+  answered = false;
+
+  document.getElementById('q-num').textContent = `QUESTÃO ${String(current+1).padStart(2,'0')} / 25`;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-feedback').className = 'feedback';
+  document.getElementById('btn-next').className = 'btn-next';
+
+  const pct = (current / 25) * 100;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = `${current} / 25`;
+
+  const optContainer = document.getElementById('q-options');
+  optContainer.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+
+  q.options.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.innerHTML = `<span class="opt-letter">${letters[i]}</span><span class="opt-text">${opt}</span>`;
+    div.addEventListener('click', () => selectOption(i, div));
+    optContainer.appendChild(div);
+  });
+
+  // Re-trigger animation
+  const card = document.getElementById('q-card');
+  card.style.animation = 'none';
+  requestAnimationFrame(() => { card.style.animation = 'slide-in 0.35s ease'; });
+}
+
+function selectOption(index, el) {
+  if (answered) return;
+  answered = true;
+
+  const q = questions[current];
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o => o.classList.add('disabled'));
+
+  if (index === q.correct) {
+    el.classList.add('correct');
+    score++;
+    results.push(true);
+    showFeedback(true, q.feedback);
+  } else {
+    el.classList.add('wrong');
+    opts[q.correct].classList.add('correct');
+    results.push(false);
+    showFeedback(false, q.feedback);
+  }
+
+  document.getElementById('btn-next').className = 'btn-next visible';
+}
+
+function showFeedback(correct, text) {
+  const fb = document.getElementById('q-feedback');
+  const title = document.getElementById('fb-title');
+  const body = document.getElementById('fb-text');
+  title.textContent = correct ? '✓ CORRETO' : '✗ INCORRETO';
+  body.textContent = text;
+  fb.className = `feedback visible ${correct ? 'correct-fb' : 'wrong-fb'}`;
+}
+
+document.getElementById('btn-next').addEventListener('click', () => {
+  current++;
+  if (current < questions.length) {
+    loadQuestion();
+  } else {
+    showScore();
+  }
+});
+
+function showScore() {
+  document.getElementById('quiz-screen').style.display = 'none';
+  const ss = document.getElementById('score-screen');
+  ss.style.display = 'block';
+
+  document.getElementById('s-num').textContent = score;
+  document.getElementById('s-total').textContent = `de 25 questões corretas`;
+
+  const pct = score / 25;
+  let msg, sub;
+  if (pct >= 0.9) {
+    msg = "PROCESSAMENTO COMPLETO 🚀";
+    sub = "Você dominou a arquitetura do robô. Pronto para a Aula 2!";
+    document.getElementById('s-num').style.color = 'var(--green)';
+  } else if (pct >= 0.7) {
+    msg = "SISTEMA OPERACIONAL ✓";
+    sub = "Boa performance! Revise os pontos errados antes da próxima aula.";
+    document.getElementById('s-num').style.color = 'var(--accent)';
+  } else if (pct >= 0.5) {
+    msg = "CALIBRAÇÃO NECESSÁRIA ⚙️";
+    sub = "Você está no caminho certo. Recomendo revisar os blocos 1 e 4.";
+    document.getElementById('s-num').style.color = 'var(--accent2)';
+  } else {
+    msg = "MODO DE DIAGNÓSTICO 🔧";
+    sub = "Não desista! Releia o roteiro e tente novamente.";
+    document.getElementById('s-num').style.color = 'var(--red)';
+  }
+
+  document.getElementById('s-msg').textContent = msg;
+  document.getElementById('s-sub').textContent = sub;
+
+  const barsEl = document.getElementById('s-bars');
+  barsEl.innerHTML = '';
+  results.forEach(r => {
+    const b = document.createElement('div');
+    b.className = `bar ${r ? 'hit' : 'miss'}`;
+    barsEl.appendChild(b);
+  });
+}
+
+function restart() {
+  current = 0; score = 0; answered = false; results = [];
+  document.getElementById('score-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  loadQuestion();
+}
+
+loadQuestion();
+</script>
+</body>
+</html>
